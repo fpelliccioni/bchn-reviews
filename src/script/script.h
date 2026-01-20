@@ -760,9 +760,15 @@ struct ScriptNumCommon : ScriptIntBase<Derived, UsesBigInt>, ScriptNumEncoding {
     static
     void throwIfInvalidScriptNumEncoding(std::vector<uint8_t> const& vch, bool fRequireMinimal, size_t maxIntegerSize) {
         if (vch.size() > maxIntegerSize) {
-            throw scriptnum_error("script number overflow", maxIntegerSize > Base::MAXIMUM_ELEMENT_SIZE_64_BIT
-                                                                ? ScriptError::INVALID_NUMBER_RANGE_BIG_INT
-                                                                : ScriptError::INVALID_NUMBER_RANGE_64_BIT);
+            ScriptError err;
+            if (maxIntegerSize > Base::MAXIMUM_ELEMENT_SIZE_64_BIT) {
+                err = ScriptError::INVALID_NUMBER_RANGE_BIG_INT;
+            } else if (maxIntegerSize == Base::MAXIMUM_ELEMENT_SIZE_64_BIT) {
+                err = ScriptError::INVALID_NUMBER_RANGE_64_BIT;
+            } else {
+                err = ScriptError::INVALID_NUMBER_RANGE_32_BIT;
+            }
+            throw scriptnum_error("script number overflow", err);
         }
         if (fRequireMinimal && ! IsMinimallyEncoded(vch, maxIntegerSize)) {
             throw scriptnum_error("non-minimally encoded script number", ScriptError::MINIMALNUM);
