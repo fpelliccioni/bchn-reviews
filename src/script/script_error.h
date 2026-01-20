@@ -23,7 +23,6 @@ enum class ScriptError {
 
     /* Operands checks */
     INVALID_OPERAND_SIZE,
-    INVALID_NUMBER_RANGE,
     IMPOSSIBLE_ENCODING,
     INVALID_SPLIT_RANGE,
     INVALID_BIT_COUNT,
