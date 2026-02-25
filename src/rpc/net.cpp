@@ -1,5 +1,5 @@
 // Copyright (c) 2009-2016 The Bitcoin Core developers
-// Copyright (c) 2020-2023 The Bitcoin developers
+// Copyright (c) 2020-2026 The Bitcoin developers
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
@@ -797,12 +797,11 @@ static UniValue setnetworkactive(const Config &config,
     return g_connman->GetNetworkActive();
 }
 
-static UniValue getnodeaddresses(const Config &config,
-                                 const JSONRPCRequest &request) {
+static UniValue getnodeaddresses(const Config &, const JSONRPCRequest &request) {
     if (request.fHelp || request.params.size() > 1) {
         throw std::runtime_error(RPCHelpMan{
             "getnodeaddresses",
-            "\nReturn known addresses which can potentially be used to find new nodes in the network\n",
+            "\nReturn known addresses, which can potentially be used to find new nodes on the network.\n",
             {
                 {"count", RPCArg::Type::NUM, /* opt */ true, /* default_val */ "1",
                  "The maximum number of addresses to return. Specify 0 to return all known addresses."},
@@ -812,9 +811,10 @@ static UniValue getnodeaddresses(const Config &config,
                 "  {\n"
                 "    \"time\": ttt,                (numeric) "
                 "Timestamp in seconds since epoch (Jan 1 1970 GMT) keeping track of when the node was last seen\n"
-                "    \"services\": n,              (numeric) The services offered\n"
+                "    \"services\": n,              (numeric) The services offered by the node\n"
                 "    \"address\": \"host\",          (string) The address of the node\n"
-                "    \"port\": n                   (numeric) The port of the node\n"
+                "    \"port\": n,                  (numeric) The port number of the node\n"
+                "    \"network\": \"name\",          (string) The network (ipv4, ipv6, onion) the node connected through\n"
                 "  }\n"
                 "  ,....\n"
                 "]\n"},
@@ -838,17 +838,18 @@ static UniValue getnodeaddresses(const Config &config,
     }
 
     // returns a shuffled list of CAddress
-    std::vector<CAddress> vAddr = g_connman->GetAddresses(count, /* max_pct */ 0);
+    const std::vector<CAddress> vAddr = g_connman->GetAddresses(count, /* max_pct */ 0);
     int address_return_count = std::min<int>(count, vAddr.size());
     UniValue::Array ret;
     ret.reserve(address_return_count);
     for (const CAddress& addr : vAddr) {
         UniValue::Object obj;
-        obj.reserve(4);
+        obj.reserve(5);
         obj.emplace_back("time", addr.nTime);
         obj.emplace_back("services", addr.nServices);
         obj.emplace_back("address", addr.ToStringIP());
         obj.emplace_back("port", addr.GetPort());
+        obj.emplace_back("network", GetNetworkName(addr.GetNetClass()));
         ret.emplace_back(std::move(obj));
     }
     return ret;
